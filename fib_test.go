@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"math/big"
 	"strings"
 	"testing"
@@ -90,5 +91,36 @@ func TestSumAndRender(t *testing.T) {
 	}
 	if got := Render(nil, ","); got != "" {
 		t.Fatalf("Render(nil) = %q, want empty", got)
+	}
+}
+
+func TestRun(t *testing.T) {
+	tests := []struct {
+		name     string
+		args     []string
+		wantCode int
+		wantOut  string
+		wantErr  string
+	}{
+		{name: "default count", args: []string{"5"}, wantCode: 0, wantOut: "0 1 1 2 3\n"},
+		{name: "limit stops early", args: []string{"100", "--limit", "50"}, wantCode: 0, wantOut: "0 1 1 2 3 5 8 13 21 34\n"},
+		{name: "sum flag", args: []string{"4", "--sum"}, wantCode: 0, wantOut: "0 1 1 2\nsum: 4\n"},
+		{name: "separator flag", args: []string{"4", "--sep=, "}, wantCode: 0, wantOut: "0, 1, 1, 2\n"},
+		{name: "missing count", args: nil, wantCode: 2, wantErr: "count"},
+		{name: "bad limit", args: []string{"5", "--limit", "-2"}, wantCode: 2, wantErr: "limit"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var out, errOut bytes.Buffer
+			if code := run(tc.args, &out, &errOut); code != tc.wantCode {
+				t.Fatalf("exit = %d, want %d (stderr %q)", code, tc.wantCode, errOut.String())
+			}
+			if tc.wantOut != "" && out.String() != tc.wantOut {
+				t.Fatalf("stdout = %q, want %q", out.String(), tc.wantOut)
+			}
+			if tc.wantErr != "" && !strings.Contains(errOut.String(), tc.wantErr) {
+				t.Fatalf("stderr = %q, want it to mention %q", errOut.String(), tc.wantErr)
+			}
+		})
 	}
 }
